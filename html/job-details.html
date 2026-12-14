@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Details | CareerConnect</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: #18253e;
+            background: #f5f8fc;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        :focus-visible {
+            outline: 3px solid #ffae32;
+            outline-offset: 3px;
+        }
+
+        .topbar {
+            min-height: 72px;
+            padding: 14px max(24px, calc((100% - 1000px) / 2));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .logo {
+            color: #1769df;
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .back-link {
+            padding: 10px 14px;
+            color: #1055bb;
+            background: #eaf3ff;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .container {
+            width: min(1000px, calc(100% - 40px));
+            margin: 0 auto;
+            padding: 36px 0 60px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 30px;
+        }
+
+        .intro {
+            margin: 0 0 24px;
+            color: #66758c;
+            line-height: 1.5;
+        }
+
+        .selector,
+        .job-details {
+            padding: 24px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 4px 14px rgba(24, 37, 62, 0.04);
+        }
+
+        .selector {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            color: #18253e;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+        }
+
+        .job-details h2 {
+            margin: 0 0 18px;
+            font-size: 24px;
+        }
+
+        .job-details p {
+            color: #66758c;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .job-details strong {
+            color: #18253e;
+        }
+
+        .description {
+            white-space: pre-wrap;
+        }
+
+        .company-section {
+            margin-top: 24px;
+            padding-top: 8px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .company-link {
+            color: #1055bb;
+            text-decoration: underline;
+            overflow-wrap: anywhere;
+        }
+
+        .dashboard-button {
+            display: inline-block;
+            margin-top: 14px;
+            padding: 12px 16px;
+            color: white;
+            background: #1769df;
+            border-radius: 9px;
+            font-weight: 700;
+        }
+
+        .dashboard-button:hover {
+            background: #1055bb;
+        }
+
+        @media (max-width: 600px) {
+            .topbar {
+                padding: 14px 16px;
+            }
+
+            .logo {
+                font-size: 18px;
+            }
+
+            .container {
+                width: calc(100% - 32px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <a class="logo" href="candidate-dashboard.html">💼 CareerConnect</a>
+        <a class="back-link" href="candidate-dashboard.html">← Dashboard</a>
+    </header>
+
+    <main class="container">
+        <h1>Job Details</h1>
+        <p class="intro">Read the full job description below.</p>
+
+        <section class="selector">
+            <label for="jobSelect">Choose a job</label>
+            <select id="jobSelect" disabled>
+                <option value="">Loading jobs...</option>
+            </select>
+        </section>
+
+        <section id="jobDetails" class="job-details" aria-live="polite">
+            <p>Loading job details...</p>
+        </section>
+    </main>
+
+    <script>
+        const API_URL = "http://localhost:3000";
+        const token = localStorage.getItem("token");
+
+        const jobSelect = document.getElementById("jobSelect");
+        const jobDetails = document.getElementById("jobDetails");
+        const requestedJobId =
+            new URLSearchParams(window.location.search).get("jobId");
+
+        let jobs = [];
+        let selectionVersion = 0;
+
+        function showMessage(message) {
+            jobDetails.replaceChildren();
+
+            const paragraph = document.createElement("p");
+            paragraph.textContent = message;
+            jobDetails.appendChild(paragraph);
+        }
+
+        function addDetail(parent, label, value) {
+            const paragraph = document.createElement("p");
+            const strong = document.createElement("strong");
+
+            strong.textContent = `${label}: `;
+            paragraph.append(
+                strong,
+                document.createTextNode(String(value || "Not specified"))
+            );
+
+            parent.appendChild(paragraph);
+        }
+
+        async function loadCompany(jobId, section, version) {
+            try {
+                const response = await fetch(
+                    `${API_URL}/api/jobs/${encodeURIComponent(jobId)}/company`
+                );
+
+                if (!response.ok) {
+                    throw new Error(`Request failed (${response.status}).`);
+                }
+
+                const data = await response.json();
+
+                // Ignore responses for a previously selected job.
+                if (version !== selectionVersion) return;
+
+                section.replaceChildren();
+
+                const heading = document.createElement("h3");
+                heading.textContent = "About the company";
+                section.appendChild(heading);
+
+                const company = data.company || {};
+
+                addDetail(section, "Profile company name", company.name);
+                addDetail(section, "Description", company.description);
+
+                const websiteParagraph = document.createElement("p");
+                const websiteLabel = document.createElement("strong");
+                websiteLabel.textContent = "Website: ";
+                websiteParagraph.appendChild(websiteLabel);
+
+                let safeUrl = null;
+
+                if (company.website) {
+                    try {
+                        const url = new URL(company.website);
+
+                        if (url.protocol === "http:" || url.protocol === "https:") {
+                            safeUrl = url.href;
+                        }
+                    } catch {
+                        // Do not create a link for an invalid URL.
+                    }
+                }
+
+                if (safeUrl) {
+                    const websiteLink = document.createElement("a");
+                    websiteLink.className = "company-link";
+                    websiteLink.href = safeUrl;
+                    websiteLink.textContent = company.website;
+                    websiteLink.target = "_blank";
+                    websiteLink.rel = "noopener noreferrer";
+                    websiteParagraph.appendChild(websiteLink);
+                } else {
+                    websiteParagraph.appendChild(
+                        document.createTextNode("Not provided")
+                    );
+                }
+
+                section.appendChild(websiteParagraph);
+            } catch (error) {
+                if (version !== selectionVersion) return;
+
+                console.error("Unable to load company details:", error);
+                section.textContent = "Company details could not be loaded.";
+            }
+        }
+
+        function showJob(jobId) {
+            const version = ++selectionVersion;
+            const job = jobs.find(item => String(item._id) === jobId);
+
+            if (!job) {
+                showMessage("Job not found. It may have been removed.");
+                return;
+            }
+
+            jobDetails.replaceChildren();
+
+            const heading = document.createElement("h2");
+            heading.textContent = job.title || "Untitled job";
+            jobDetails.appendChild(heading);
+
+            addDetail(jobDetails, "Listing company", job.company);
+            addDetail(jobDetails, "Location", job.location);
+            addDetail(jobDetails, "Salary", job.salary);
+            addDetail(jobDetails, "Status", job.status);
+
+            const descriptionHeading = document.createElement("h3");
+            descriptionHeading.textContent = "Job description";
+            jobDetails.appendChild(descriptionHeading);
+
+            const description = document.createElement("p");
+            description.className = "description";
+            description.textContent =
+                job.description || "No description provided.";
+            jobDetails.appendChild(description);
+
+            const companySection = document.createElement("section");
+            companySection.className = "company-section";
+            companySection.textContent = "Loading company details...";
+            jobDetails.appendChild(companySection);
+
+            const link = document.createElement("a");
+            link.className = "dashboard-button";
+            link.href = "candidate-dashboard.html";
+            link.textContent = "Back to dashboard";
+            jobDetails.appendChild(link);
+
+            loadCompany(jobId, companySection, version);
+        }
+
+        async function loadJobs() {
+            try {
+                const response = await fetch(`${API_URL}/api/jobs`);
+
+                if (!response.ok) {
+                    throw new Error(`Request failed (${response.status}).`);
+                }
+
+                const data = await response.json();
+
+                if (!Array.isArray(data.jobs)) {
+                    throw new Error("The job list was not returned.");
+                }
+
+                jobs = data.jobs;
+                jobSelect.replaceChildren();
+
+                if (jobs.length === 0) {
+                    const option = document.createElement("option");
+                    option.value = "";
+                    option.textContent = "No jobs available";
+                    jobSelect.appendChild(option);
+                    showMessage("There are no jobs available right now.");
+                    return;
+                }
+
+                jobs.forEach(job => {
+                    const option = document.createElement("option");
+                    option.value = String(job._id);
+                    option.textContent =
+                        `${job.title || "Untitled job"} — ${job.company || "Company not specified"}`;
+                    jobSelect.appendChild(option);
+                });
+
+                jobSelect.disabled = false;
+
+                if (requestedJobId) {
+                    const exists = jobs.some(
+                        job => String(job._id) === requestedJobId
+                    );
+
+                    if (!exists) {
+                        jobSelect.selectedIndex = -1;
+                        showMessage("Job not found. It may have been removed.");
+                        return;
+                    }
+
+                    jobSelect.value = requestedJobId;
+                }
+
+                showJob(jobSelect.value);
+            } catch (error) {
+                console.error("Unable to load jobs:", error);
+                showMessage(`Unable to load jobs: ${error.message}`);
+            }
+        }
+
+        jobSelect.addEventListener("change", () => {
+            showJob(jobSelect.value);
+        });
+
+        if (!token) {
+            window.location.replace("login.html");
+        } else {
+            loadJobs();
+        }
+    </script>
+</body>
+</html>

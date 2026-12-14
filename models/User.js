@@ -1,98 +1,95 @@
 import mongoose from "mongoose";
 
+const userSchema = new mongoose.Schema(
+    {
+        name: {
+            type: String,
+            required: true,
+            trim: true
+        },
 
-const userSchema = new mongoose.Schema({
+        email: {
+            type: String,
+            required: true,
+            unique: true,
+            lowercase: true,
+            trim: true
+        },
 
+        password: {
+            type: String,
+            required: true
+        },
 
-    name: {
+        passwordResetToken: {
+            type: String,
+            default: undefined
+        },
 
-        type:String,
+        passwordResetExpires: {
+            type: Date,
+            default: undefined
+        },
 
-        required:true,
+        tokenVersion: {
+            type: Number,
+            default: 0
+        },
 
-        trim:true
+        role: {
+            type: String,
+            enum: ["Recruiter", "Job Seeker"],
+            default: "Job Seeker"
+        },
 
-    },
+        phone: {
+            type: String,
+            default: "",
+            trim: true,
+            maxlength: 30
+        },
 
+        skills: {
+            type: [String],
+            default: []
+        },
 
-    email: {
+        companyName: {
+            type: String,
+            default: "",
+            trim: true,
+            maxlength: 100
+        },
 
-        type:String,
+        companyWebsite: {
+            type: String,
+            default: "",
+            trim: true,
+            maxlength: 2048
+        },
 
-        required:true,
+        companyDescription: {
+            type: String,
+            default: "",
+            trim: true,
+            maxlength: 2000
+        },
 
-        unique:true,
-
-        lowercase:true,
-
-        trim:true
-
-    },
-
-
-    password: {
-
-        type:String,
-
-        required:true
-
-    },
-
-
-    role: {
-
-        type:String,
-
-        enum:[
-
-            "Recruiter",
-
-            "Job Seeker"
-
+        appliedJobs: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Job"
+            }
         ],
 
-        required:true
-
+        savedJobs: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Job"
+            }
+        ]
     },
-
-
-    appliedJobs:[
-
-        {
-
-            type:mongoose.Schema.Types.ObjectId,
-
-            ref:"Job"
-
-        }
-
-    ],
-
-
-    savedJobs:[
-
-        {
-
-            type:mongoose.Schema.Types.ObjectId,
-
-            ref:"Job"
-
-        }
-
-    ]
-
-
-},
-
-
-{
-
-    timestamps:true
-
-});
-
-
-export default mongoose.model(
-    "User",
-    userSchema
+    { timestamps: true }
 );
+
+export default mongoose.model("User", userSchema);

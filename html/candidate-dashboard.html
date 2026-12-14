@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Candidate Dashboard | CareerConnect</title>
+
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/notifications.css">
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    >
+
+    <style>
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .saved-filter {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .save-btn {
+            margin: 20px 0 0 8px;
+            padding: 12px 18px;
+            color: #1055bb;
+            background: #eaf3ff;
+            border: 0;
+            border-radius: 9px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .save-btn:hover {
+            background: #dbeaff;
+        }
+
+        .save-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .privacy-notice {
+            margin: 18px 0 0;
+            padding: 14px;
+            color: #344b68;
+            background: #edf5ff;
+            border-radius: 9px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .privacy-notice a {
+            color: #1055bb;
+            font-weight: 700;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <a class="logo" href="candidate-dashboard.html">
+            <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+            <span>CareerConnect</span>
+        </a>
+
+        <div class="topbar-right">
+            <span id="userName"></span>
+
+            <button id="logoutBtn" type="button" class="logout-btn">
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                Logout
+            </button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Welcome -->
+        <section class="hero">
+            <div>
+                <p class="eyebrow">YOUR CAREER STARTS HERE</p>
+                <h1 id="welcomeUser">Welcome 👋</h1>
+                <p class="hero-description">
+                    Discover opportunities that match your skills and ambitions.
+                </p>
+            </div>
+
+            <div class="hero-actions">
+                <a href="profile.html" class="hero-link">
+                    <i class="fa-solid fa-user" aria-hidden="true"></i>
+                    My Profile
+                </a>
+
+                <a href="job-details.html" class="hero-link">
+                    <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+                    View Job Details
+                </a>
+
+                <a href="my-applications.html" class="hero-link">
+                    <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+                    My Applications
+                </a>
+            </div>
+        </section>
+
+        <!-- Notifications -->
+        <section class="notifications" aria-label="Notifications">
+            <button
+                type="button"
+                id="notificationToggle"
+                class="notification-toggle"
+                aria-expanded="false"
+                aria-controls="notificationPanel"
+            >
+                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                Notifications
+
+                <span
+                    id="notificationBadge"
+                    class="notification-badge"
+                    aria-label="0 unread notifications"
+                >0</span>
+            </button>
+
+            <div id="notificationPanel" hidden>
+                <p id="notificationMessage" role="status"></p>
+                <ul id="notificationList" class="notification-list"></ul>
+            </div>
+        </section>
+
+        <!-- Statistics -->
+        <section class="dashboard-cards" aria-label="Dashboard statistics">
+            <div class="dashboard-card">
+                <div class="stat-icon blue">
+                    <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+                </div>
+
+                <div>
+                    <p>Available Jobs</p>
+                    <h2 id="totalJobs">0</h2>
+                </div>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="stat-icon orange">
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                </div>
+
+                <div>
+                    <p>Applied Jobs</p>
+                    <h2 id="appliedJobs">0</h2>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search and job listings -->
+        <section class="jobs-section" aria-labelledby="jobsHeading">
+            <div class="section-heading">
+                <div>
+                    <h2 id="jobsHeading">Explore Jobs</h2>
+                    <p>Find your next opportunity.</p>
+                </div>
+
+                <div class="search-box">
+                    <label for="searchInput" class="sr-only">
+                        Search jobs by title, company, or location
+                    </label>
+
+                    <i
+                        class="fa-solid fa-magnifying-glass"
+                        aria-hidden="true"
+                    ></i>
+
+                    <input
+                        type="search"
+                        id="searchInput"
+                        placeholder="Search title, company, or location..."
+                    >
+                </div>
+            </div>
+
+            <div class="job-filters">
+                <div class="filter-field">
+                    <label for="companyFilter">Company</label>
+
+                    <select id="companyFilter">
+                        <option value="">All companies</option>
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="locationFilter">Location</label>
+
+                    <select id="locationFilter">
+                        <option value="">All locations</option>
+                    </select>
+                </div>
+
+                <label class="saved-filter">
+                    <input type="checkbox" id="savedOnly" disabled>
+                    Saved jobs only
+                </label>
+
+                <button
+                    type="button"
+                    id="clearFilters"
+                    class="clear-filters"
+                >
+                    Clear filters
+                </button>
+            </div>
+
+            <div id="jobsContainer" class="jobs-grid"></div>
+        </section>
+    </main>
+
+    <!-- Application modal -->
+    <div id="applyModal" class="modal">
+        <div
+            class="modal-content"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="applyModalTitle"
+            aria-describedby="applicationPrivacyNotice"
+        >
+            <button
+                type="button"
+                class="close"
+                onclick="closeModal()"
+                aria-label="Close application form"
+            >&times;</button>
+
+            <h2 id="applyModalTitle">Apply for this job</h2>
+
+            <p class="modal-description">
+                Upload your resume and include a cover letter if you’d like.
+            </p>
+
+            <form id="applyForm">
+                <label for="resume">
+                    Resume <span class="required">*</span>
+                </label>
+
+                <input
+                    type="file"
+                    id="resume"
+                    accept=".pdf,application/pdf"
+                    required
+                >
+
+                <small>PDF files only, maximum 5 MB.</small>
+
+                <label for="coverLetter">
+                    Cover letter <span class="optional">(optional)</span>
+                </label>
+
+                <textarea
+                    id="coverLetter"
+                    rows="6"
+                    placeholder="Tell the recruiter why you're a good fit..."
+                ></textarea>
+
+                <p id="applicationPrivacyNotice" class="privacy-notice">
+                    <strong>Before you apply:</strong>
+                    The recruiter who posted this job can view your name,
+                    email, phone number, skills, resume, and cover letter.
+                    Changes you later make to your profile details will also
+                    be visible to recruiters for jobs you have applied to.
+                    You can review your details in
+                    <a href="profile.html">My Profile</a>.
+                </p>
+
+                <button type="submit" class="apply-btn">
+                    Submit Application
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/candidate-dashboard.js"></script>
+    <script src="../js/notifications.js"></script>
+</body>
+</html>

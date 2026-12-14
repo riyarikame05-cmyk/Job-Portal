@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Recruiter Dashboard | JobPortal</title>
+
+    <!-- Dashboard CSS -->
+    <link rel="stylesheet" href="../css/recruiter-dashboard.css">
+
+    <!-- Notification CSS -->
+    <link rel="stylesheet" href="../css/notifications.css">
+
+    <!-- Font Awesome Icons -->
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    >
+</head>
+
+<body>
+    <!-- Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+            JobPortal
+        </div>
+
+        <div class="nav-right">
+            <span id="welcomeUser">Welcome 👋</span>
+
+            <button id="logoutBtn" type="button">
+                <i
+                    class="fa-solid fa-right-from-bracket"
+                    aria-hidden="true"
+                ></i>
+                Logout
+            </button>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <!-- Welcome -->
+        <section class="welcome-section">
+            <h1>
+                Welcome <span id="userName">Recruiter</span> 👋
+            </h1>
+
+            <p>
+                Manage your jobs and track applications easily.
+            </p>
+        </section>
+
+        <!-- Notifications -->
+        <section class="notifications" aria-label="Notifications">
+            <button
+                type="button"
+                id="notificationToggle"
+                class="notification-toggle"
+                aria-expanded="false"
+                aria-controls="notificationPanel"
+            >
+                <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                Notifications
+
+                <span
+                    id="notificationBadge"
+                    class="notification-badge"
+                    aria-label="0 unread notifications"
+                >0</span>
+            </button>
+
+            <div id="notificationPanel" hidden>
+                <p id="notificationMessage" role="status"></p>
+                <ul id="notificationList" class="notification-list"></ul>
+            </div>
+        </section>
+
+        <!-- Statistics -->
+        <section class="stats-container" aria-label="Dashboard statistics">
+            <div class="stat-card">
+                <div class="icon">
+                    <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+                </div>
+
+                <div>
+                    <h3>Total Jobs</h3>
+                    <h2 id="totalJobs">0</h2>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="icon">
+                    <i class="fa-solid fa-users" aria-hidden="true"></i>
+                </div>
+
+                <div>
+                    <h3>Applicants</h3>
+                    <h2 id="totalApplicants">0</h2>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="icon">
+                    <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+                </div>
+
+                <div>
+                    <h3>Active Jobs</h3>
+                    <h2 id="activeJobs">0</h2>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="icon">
+                    <i class="fa-solid fa-heart" aria-hidden="true"></i>
+                </div>
+
+                <div>
+                    <h3>Saved Jobs</h3>
+                    <h2 id="savedJobs">0</h2>
+                </div>
+            </div>
+        </section>
+
+        <!-- Post Job -->
+        <section class="job-form-section">
+            <h2>
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                Post New Job
+            </h2>
+
+            <form id="jobForm">
+                <input
+                    type="text"
+                    id="title"
+                    placeholder="Job Title"
+                    required
+                >
+
+                <input
+                    type="text"
+                    id="company"
+                    placeholder="Company Name"
+                    required
+                >
+
+                <input
+                    type="text"
+                    id="location"
+                    placeholder="Job Location"
+                    required
+                >
+
+                <input
+                    type="text"
+                    id="salary"
+                    placeholder="Salary (Example: 10 LPA)"
+                    required
+                >
+
+                <textarea
+                    id="description"
+                    placeholder="Job Description"
+                    required
+                ></textarea>
+
+                <button type="submit">
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                    Publish Job
+                </button>
+            </form>
+        </section>
+
+        <!-- Job List -->
+        <section class="jobs-section">
+            <div class="section-header">
+                <h2>Your Posted Jobs</h2>
+
+                <input
+                    type="search"
+                    id="searchInput"
+                    placeholder="Search title, company, or location..."
+                >
+            </div>
+
+            <div id="jobsContainer">
+                <!-- Jobs will load from the backend. -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Dashboard JavaScript -->
+    <script src="../js/recruiter-dashboard.js"></script>
+
+    <!-- Shared notification JavaScript -->
+    <script src="../js/notifications.js"></script>
+</body>
+</html>

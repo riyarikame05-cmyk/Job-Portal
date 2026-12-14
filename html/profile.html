@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | CareerConnect</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: #18253e;
+            background: #f5f8fc;
+        }
+
+        a { text-decoration: none; }
+
+        :focus-visible {
+            outline: 3px solid #ffae32;
+            outline-offset: 3px;
+        }
+
+        .topbar {
+            min-height: 72px;
+            padding: 14px max(24px, calc((100% - 1000px) / 2));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .logo {
+            color: #1769df;
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .back-link {
+            padding: 10px 14px;
+            color: #1055bb;
+            background: #eaf3ff;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        main {
+            width: min(600px, calc(100% - 32px));
+            margin: 36px auto;
+        }
+
+        h1 { margin: 0 0 8px; }
+
+        .intro {
+            margin: 0 0 24px;
+            color: #66758c;
+            line-height: 1.5;
+        }
+
+        .profile-card {
+            padding: 28px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 4px 14px rgba(24, 37, 62, 0.04);
+        }
+
+        .field { margin-bottom: 20px; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            color: #18253e;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+        }
+
+        textarea { resize: vertical; }
+
+        input[readonly] {
+            color: #65758b;
+            background: #f5f8fc;
+        }
+
+        small {
+            display: block;
+            margin-top: 6px;
+            color: #65758b;
+            line-height: 1.4;
+        }
+
+        button {
+            padding: 12px 18px;
+            color: white;
+            background: #1769df;
+            border: 0;
+            border-radius: 9px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover { background: #1055bb; }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            min-height: 20px;
+            margin: 0 0 16px;
+            color: #a12622;
+            line-height: 1.5;
+        }
+
+        .message.success { color: #137547; }
+
+        @media (max-width: 600px) {
+            .topbar { padding: 14px 16px; }
+            .logo { font-size: 18px; }
+            .profile-card { padding: 22px; }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <a id="logoLink" class="logo" href="login.html">💼 CareerConnect</a>
+        <a id="backLink" class="back-link" href="login.html">← Dashboard</a>
+    </header>
+
+    <main>
+        <h1>My Profile</h1>
+        <p class="intro">Update your account details below.</p>
+
+        <section class="profile-card">
+            <form id="profileForm">
+                <div class="field">
+                    <label for="name">Full name</label>
+                    <input id="name" type="text" maxlength="100"
+                           autocomplete="name" required disabled>
+                </div>
+
+                <div class="field">
+                    <label for="email">Email address</label>
+                    <input id="email" type="email" readonly>
+                </div>
+
+                <div class="field">
+                    <label for="role">Account type</label>
+                    <input id="role" type="text" readonly>
+                </div>
+
+                <div class="field">
+                    <label for="phone">Phone number (optional)</label>
+                    <input id="phone" type="tel" maxlength="30"
+                           autocomplete="tel" disabled>
+                </div>
+
+                <div id="candidateFields" hidden>
+                    <div class="field">
+                        <label for="skills">Skills (optional)</label>
+                        <input id="skills" type="text"
+                               placeholder="HTML, CSS, JavaScript"
+                               aria-describedby="skillsHelp" disabled>
+                        <small id="skillsHelp">
+                            Separate skills with commas. Maximum 20 skills.
+                            Recruiters can see your current phone and skills
+                            when you apply to their jobs.
+                        </small>
+                    </div>
+                </div>
+
+                <div id="recruiterFields" hidden>
+                    <h2>Company details</h2>
+
+                    <div class="field">
+                        <label for="companyName">Company name</label>
+                        <input id="companyName" type="text"
+                               maxlength="100" disabled>
+                    </div>
+
+                    <div class="field">
+                        <label for="companyWebsite">Company website</label>
+                        <input id="companyWebsite" type="url"
+                               maxlength="2048"
+                               placeholder="https://example.com" disabled>
+                    </div>
+
+                    <div class="field">
+                        <label for="companyDescription">Company description</label>
+                        <textarea id="companyDescription" rows="5"
+                                  maxlength="2000" disabled></textarea>
+                    </div>
+                </div>
+
+                <p id="message" class="message" role="status"></p>
+                <button id="saveButton" type="submit" disabled>Save changes</button>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        const API_URL = "http://localhost:3000";
+        const token = localStorage.getItem("token");
+
+        const form = document.getElementById("profileForm");
+        const nameInput = document.getElementById("name");
+        const emailInput = document.getElementById("email");
+        const roleInput = document.getElementById("role");
+        const phoneInput = document.getElementById("phone");
+        const skillsInput = document.getElementById("skills");
+        const companyNameInput = document.getElementById("companyName");
+        const companyWebsiteInput = document.getElementById("companyWebsite");
+        const companyDescriptionInput = document.getElementById("companyDescription");
+        const candidateFields = document.getElementById("candidateFields");
+        const recruiterFields = document.getElementById("recruiterFields");
+        const saveButton = document.getElementById("saveButton");
+        const message = document.getElementById("message");
+
+        let currentRole = null;
+
+        function showMessage(text, success = false) {
+            message.textContent = text;
+            message.classList.toggle("success", success);
+        }
+
+        async function profileRequest(options = {}) {
+            const response = await fetch(`${API_URL}/api/auth/profile`, {
+                ...options,
+                headers: {
+                    ...options.headers,
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            let data;
+
+            try {
+                data = await response.json();
+            } catch {
+                throw new Error("The server returned an invalid response.");
+            }
+
+            if (!response.ok) {
+                throw new Error(data.message || "Profile request failed.");
+            }
+
+            return data;
+        }
+
+        function displayProfile(user) {
+            currentRole = user.role;
+            nameInput.value = user.name || "";
+            emailInput.value = user.email || "";
+            roleInput.value = user.role || "";
+            phoneInput.value = user.phone || "";
+            skillsInput.value = Array.isArray(user.skills)
+                ? user.skills.join(", ")
+                : "";
+            companyNameInput.value = user.companyName || "";
+            companyWebsiteInput.value = user.companyWebsite || "";
+            companyDescriptionInput.value = user.companyDescription || "";
+
+            const isRecruiter = currentRole === "Recruiter";
+            recruiterFields.hidden = !isRecruiter;
+            candidateFields.hidden = isRecruiter;
+
+            const dashboard = isRecruiter
+                ? "recruiter-dashboard.html"
+                : "candidate-dashboard.html";
+
+            document.getElementById("logoLink").href = dashboard;
+            document.getElementById("backLink").href = dashboard;
+        }
+
+        async function loadProfile() {
+            showMessage("Loading profile...");
+
+            try {
+                const data = await profileRequest();
+
+                if (!data.user) {
+                    throw new Error("The profile was not returned.");
+                }
+
+                displayProfile(data.user);
+
+                nameInput.disabled = false;
+                phoneInput.disabled = false;
+                skillsInput.disabled = currentRole !== "Job Seeker";
+                companyNameInput.disabled = currentRole !== "Recruiter";
+                companyWebsiteInput.disabled = currentRole !== "Recruiter";
+                companyDescriptionInput.disabled = currentRole !== "Recruiter";
+                saveButton.disabled = false;
+
+                showMessage("");
+            } catch (error) {
+                console.error("Unable to load profile:", error);
+                showMessage(error.message);
+            }
+        }
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const name = nameInput.value.trim();
+            const phone = phoneInput.value.trim();
+
+            if (!name) {
+                showMessage("Please enter your name.");
+                return;
+            }
+
+            const body = { name, phone };
+
+            if (currentRole === "Job Seeker") {
+                body.skills = skillsInput.value
+                    .split(",")
+                    .map(skill => skill.trim())
+                    .filter(Boolean);
+
+                if (
+                    body.skills.length > 20 ||
+                    body.skills.some(skill => skill.length > 50)
+                ) {
+                    showMessage("Enter up to 20 skills, each up to 50 characters.");
+                    return;
+                }
+            } else if (currentRole === "Recruiter") {
+                body.companyName = companyNameInput.value.trim();
+                body.companyWebsite = companyWebsiteInput.value.trim();
+                body.companyDescription = companyDescriptionInput.value.trim();
+            } else {
+                showMessage("Unknown account type. Please reload the page.");
+                return;
+            }
+
+            saveButton.disabled = true;
+            saveButton.textContent = "Saving...";
+            showMessage("");
+
+            try {
+                const data = await profileRequest({
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body)
+                });
+
+                if (!data.user) {
+                    throw new Error("The updated profile was not returned.");
+                }
+
+                localStorage.setItem("user", JSON.stringify(data.user));
+                displayProfile(data.user);
+                showMessage(data.message || "Profile updated.", true);
+            } catch (error) {
+                console.error("Unable to update profile:", error);
+                showMessage(error.message);
+            } finally {
+                saveButton.disabled = false;
+                saveButton.textContent = "Save changes";
+            }
+        });
+
+        if (!token) {
+            window.location.replace("login.html");
+        } else {
+            loadProfile();
+        }
+    </script>
+</body>
+</html>
