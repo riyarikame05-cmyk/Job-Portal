@@ -1,10 +1,16 @@
+import mongoose from "mongoose";
+import path from "node:path";
+import { pipeline } from "node:stream/promises";
+
 import { sendEmail } from "../utils/sendEmail.js";
+import { getResumeBucket } from "../utils/resumeStorage.js";
+
 import Notification from "../models/Notification.js";
 import User from "../models/User.js";
 import Job from "../models/Job.js";
 
-import path from "node:path";
-import { open, unlink } from "node:fs/promises";
+import { applyToActiveJob } from "./jobStatusController.js";
+
 
 // ================= CREATE JOB =================
 
@@ -43,6 +49,7 @@ export const createJob = async (req, res) => {
     }
 };
 
+
 // ================= GET ALL JOBS =================
 
 export const getAllJobs = async (req, res) => {
@@ -62,6 +69,7 @@ export const getAllJobs = async (req, res) => {
         });
     }
 };
+
 
 // ================= UPDATE JOB =================
 
@@ -113,6 +121,7 @@ export const updateJob = async (req, res) => {
     }
 };
 
+
 // ================= DELETE JOB =================
 
 export const deleteJob = async (req, res) => {
@@ -149,107 +158,12 @@ export const deleteJob = async (req, res) => {
     }
 };
 
+
 // ================= APPLY JOB =================
-// Your current job routes use applyToActiveJob from
-// jobStatusController.js. This export is retained for compatibility.
 
-export const applyJob = async (req, res) => {
-    const uploadedFile = req.file;
-    let applicationSaved = false;
+// Retained for compatibility. Uses the current application controller.
+export const applyJob = applyToActiveJob;
 
-    try {
-        if (!uploadedFile) {
-            return res.status(400).json({
-                success: false,
-                message: "Please upload a PDF resume."
-            });
-        }
-
-        const file = await open(uploadedFile.path, "r");
-
-        try {
-            const header = Buffer.alloc(5);
-            const { bytesRead } = await file.read(header, 0, 5, 0);
-
-            if (bytesRead !== 5 || header.toString("ascii") !== "%PDF-") {
-                return res.status(400).json({
-                    success: false,
-                    message: "The uploaded file is not a valid PDF."
-                });
-            }
-        } finally {
-            await file.close();
-        }
-
-        const job = await Job.findById(req.params.id);
-
-        if (!job) {
-            return res.status(404).json({
-                success: false,
-                message: "Job not found."
-            });
-        }
-
-        if (String(job.recruiter) === String(req.user.id)) {
-            return res.status(400).json({
-                success: false,
-                message: "You cannot apply to your own job."
-            });
-        }
-
-        const updatedJob = await Job.findOneAndUpdate(
-            {
-                _id: job._id,
-                "applicants.userId": { $ne: req.user.id }
-            },
-            {
-                $push: {
-                    applicants: {
-                        userId: req.user.id,
-                        status: "Applied",
-                        resume: uploadedFile.filename,
-                        coverLetter: req.body?.coverLetter || ""
-                    }
-                }
-            },
-            {
-                returnDocument: "after",
-                runValidators: true
-            }
-        );
-
-        if (!updatedJob) {
-            return res.status(400).json({
-                success: false,
-                message: "You have already applied, or the job is unavailable."
-            });
-        }
-
-        applicationSaved = true;
-
-        return res.status(200).json({
-            success: true,
-            message: "Job applied successfully."
-        });
-    } catch (error) {
-        console.error("Application error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to submit your application."
-        });
-    } finally {
-        if (uploadedFile && !applicationSaved) {
-            try {
-                await unlink(uploadedFile.path);
-            } catch (error) {
-                if (error.code !== "ENOENT") {
-                    console.error("Could not remove uploaded file:", error);
-                }
-            }
-        }
-    }
-};
 
 // ================= GET JOB APPLICANTS =================
 
@@ -285,6 +199,7 @@ export const getApplicants = async (req, res) => {
         });
     }
 };
+
 
 // ================= UPDATE APPLICANT STATUS =================
 
@@ -392,6 +307,7 @@ export const updateApplicantStatus = async (req, res) => {
     }
 };
 
+
 // ================= MY APPLICATIONS =================
 
 export const getMyApplications = async (req, res) => {
@@ -430,6 +346,7 @@ export const getMyApplications = async (req, res) => {
     }
 };
 
+
 // ================= GET RECRUITER'S JOBS =================
 
 export const getRecruiterJobs = async (req, res) => {
@@ -463,6 +380,7 @@ export const getRecruiterJobs = async (req, res) => {
     }
 };
 
+
 // ================= DOWNLOAD APPLICANT RESUME =================
 
 export const downloadResume = async (req, res) => {
@@ -489,23 +407,57 @@ export const downloadResume = async (req, res) => {
             item => String(item.userId) === String(userId)
         );
 
-        if (!applicant || !applicant.resume) {
+        if (!applicant?.resume) {
             return res.status(404).json({
                 success: false,
                 message: "Resume not found"
             });
         }
 
-        const filename = applicant.resume;
+        const resume = applicant.resume;
 
-        if (!/^\d+\.pdf$/i.test(filename)) {
+        // New résumés stored in MongoDB GridFS.
+        if (resume.startsWith("gridfs:")) {
+            const id = resume.slice("gridfs:".length);
+
+            if (!/^[a-f0-9]{24}$/i.test(id)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid resume reference"
+                });
+            }
+
+            const bucket = getResumeBucket();
+            const fileId = new mongoose.Types.ObjectId(id);
+            const files = await bucket.find({ _id: fileId }).toArray();
+
+            if (files.length === 0) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Resume file is unavailable"
+                });
+            }
+
+            res.setHeader("Content-Type", "application/pdf");
+            res.setHeader(
+                "Content-Disposition",
+                'attachment; filename="resume.pdf"'
+            );
+            res.setHeader("Content-Length", files[0].length);
+
+            await pipeline(bucket.openDownloadStream(fileId), res);
+            return;
+        }
+
+        // Older résumés are read from the local uploads folder.
+        if (!/^\d+\.pdf$/i.test(resume)) {
             return res.status(400).json({
                 success: false,
                 message: "Invalid resume filename"
             });
         }
 
-        const filePath = path.resolve("uploads", filename);
+        const filePath = path.resolve("uploads", resume);
 
         return res.download(filePath, "resume.pdf", error => {
             if (error) {
@@ -524,14 +476,19 @@ export const downloadResume = async (req, res) => {
     } catch (error) {
         console.error("Resume download error:", error);
 
-        if (!res.headersSent) {
+        if (!res.headersSent && !res.destroyed) {
             return res.status(500).json({
                 success: false,
                 message: "Unable to download resume"
             });
         }
+
+        if (!res.destroyed) {
+            res.destroy();
+        }
     }
 };
+
 
 // ================= SAVED JOBS =================
 
@@ -559,6 +516,7 @@ export const getSavedJobs = async (req, res) => {
         });
     }
 };
+
 
 export const saveJob = async (req, res) => {
     try {
@@ -597,6 +555,7 @@ export const saveJob = async (req, res) => {
         });
     }
 };
+
 
 export const unsaveJob = async (req, res) => {
     try {

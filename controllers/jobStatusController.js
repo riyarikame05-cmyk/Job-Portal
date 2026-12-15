@@ -1,6 +1,10 @@
 import Notification from "../models/Notification.js";
-import { open, unlink } from "node:fs/promises";
 import Job from "../models/Job.js";
+import {
+    saveResume,
+    getResumeBucket
+} from "../utils/resumeStorage.js";
+
 
 // Close or reopen a job owned by the logged-in recruiter.
 export const updateJobStatus = async (req, res) => {
@@ -50,13 +54,16 @@ export const updateJobStatus = async (req, res) => {
     }
 };
 
+
 // Apply only while the job is active.
 export const applyToActiveJob = async (req, res) => {
-    const uploadedFile = req.file;
+    let resumeId = null;
     let applicationSaved = false;
     let updateAttempted = false;
 
     try {
+        const uploadedFile = req.file;
+
         if (!uploadedFile) {
             return res.status(400).json({
                 success: false,
@@ -64,20 +71,15 @@ export const applyToActiveJob = async (req, res) => {
             });
         }
 
-        const file = await open(uploadedFile.path, "r");
-
-        try {
-            const header = Buffer.alloc(5);
-            const { bytesRead } = await file.read(header, 0, 5, 0);
-
-            if (bytesRead !== 5 || header.toString("ascii") !== "%PDF-") {
-                return res.status(400).json({
-                    success: false,
-                    message: "The uploaded file is not a valid PDF."
-                });
-            }
-        } finally {
-            await file.close();
+        // Check the PDF file signature.
+        if (
+            uploadedFile.buffer.length < 5 ||
+            uploadedFile.buffer.subarray(0, 5).toString("ascii") !== "%PDF-"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "The uploaded file is not a valid PDF."
+            });
         }
 
         const job = await Job.findById(req.params.id)
@@ -104,7 +106,9 @@ export const applyToActiveJob = async (req, res) => {
             });
         }
 
-        // Status and duplicate checks are part of the atomic update.
+        resumeId = await saveResume(uploadedFile.buffer);
+
+        // Check status and duplicates atomically when adding the application.
         updateAttempted = true;
 
         const updatedJob = await Job.findOneAndUpdate(
@@ -118,7 +122,7 @@ export const applyToActiveJob = async (req, res) => {
                     applicants: {
                         userId: req.user.id,
                         status: "Applied",
-                        resume: uploadedFile.filename,
+                        resume: `gridfs:${resumeId}`,
                         coverLetter: req.body?.coverLetter || ""
                     }
                 }
@@ -130,7 +134,9 @@ export const applyToActiveJob = async (req, res) => {
         ).select("_id");
 
         if (!updatedJob) {
+            // The update definitively did not add the application.
             updateAttempted = false;
+
             return res.status(400).json({
                 success: false,
                 message: "You have already applied, or this job is closed or unavailable."
@@ -138,15 +144,16 @@ export const applyToActiveJob = async (req, res) => {
         }
 
         applicationSaved = true;
+
         try {
-    await Notification.create({
-        recipient: job.recruiter,
-        job: job._id,
-        message: "A candidate applied to one of your jobs."
-    });
-} catch (error) {
-    console.error("Could not create recruiter notification:", error);
-}
+            await Notification.create({
+                recipient: job.recruiter,
+                job: job._id,
+                message: "A candidate applied to one of your jobs."
+            });
+        } catch (error) {
+            console.error("Could not create recruiter notification:", error);
+        }
 
         return res.status(200).json({
             success: true,
@@ -160,15 +167,16 @@ export const applyToActiveJob = async (req, res) => {
             message: "Unable to submit your application."
         });
     } finally {
-        // If the database update's outcome is uncertain, retain the file
-        // for later reconciliation instead of deleting a possibly linked file.
-        if (uploadedFile && !applicationSaved && !updateAttempted) {
+        // If the update outcome is uncertain, keep the file for reconciliation.
+        if (resumeId && !applicationSaved && !updateAttempted) {
             try {
-                await unlink(uploadedFile.path);
+                const { default: mongoose } = await import("mongoose");
+
+                await getResumeBucket().delete(
+                    new mongoose.Types.ObjectId(resumeId)
+                );
             } catch (error) {
-                if (error.code !== "ENOENT") {
-                    console.error("Could not remove uploaded file:", error);
-                }
+                console.error("Could not remove uploaded resume:", error);
             }
         }
     }

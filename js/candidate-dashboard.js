@@ -2,7 +2,7 @@
    CAREERCONNECT CANDIDATE DASHBOARD
 ========================================= */
 
-const API_URL = "http://localhost:3000";
+const API_URL = ["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://localhost:3000" : "";
 const token = localStorage.getItem("token");
 
 let user = null;
@@ -434,9 +434,8 @@ applyForm.addEventListener("submit", async event => {
         alert("Please select your resume.");
         return;
     }
-
-    if (resume.size > 5 * 1024 * 1024) {
-        alert("Your resume must be 5 MB or smaller.");
+    if (resume.size > 4 * 1024 * 1024) {
+    alert("Your resume must be 4 MB or smaller.");
         return;
     }
 

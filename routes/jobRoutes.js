@@ -70,7 +70,7 @@ router.post(
                 return res.status(400).json({
                     success: false,
                     message: error.code === "LIMIT_FILE_SIZE"
-                        ? "Your resume must be 5 MB or smaller."
+                        ? "Your resume must be 4 MB or smaller."
                         : error.message
                 });
             }

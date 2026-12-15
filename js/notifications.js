@@ -1,5 +1,9 @@
 (() => {
-    const API_URL = "http://localhost:3000/api/notifications";
+    const API_URL = (
+    ["localhost", "127.0.0.1"].includes(window.location.hostname)
+        ? "http://localhost:3000"
+        : ""
+) + "/api/notifications";
 
     const toggle = document.getElementById("notificationToggle");
     const panel = document.getElementById("notificationPanel");
